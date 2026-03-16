@@ -1,0 +1,10 @@
+[project]
+name = "spack-instrument-cmake"
+description = "CMake instrumentation plugin for Spack package manager"
+requires-python = ">=3.6"
+dependencies = ["spack"]
+dynamic = ["version"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
