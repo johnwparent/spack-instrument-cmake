@@ -6,6 +6,7 @@
 import argparse
 import glob
 import os
+import json
 import shutil
 
 import spack
@@ -33,7 +34,10 @@ def instrument_specs(specs):
     cmake = spack.store.STORE.db.query_one("cmake")
     if not cmake:
         die("Cannot instrument CMake builds if there is no CMake... How did you get this far??")
-    instrumentation_collection_site = os.path.join(spack.paths.user_cache_path, "instrument", "instrumentation", "v1", "data")
+    instrumentation_collection_base = os.path.join(spack.paths.user_cache_path, "instrument", "instrumentation", "v1")
+    instrumentation_collection_site = os.path.join(instrumentation_collection_base, "data")
+    instrumentation_collection_query_file = os.path.join(instrumentation_collection_base, "query", "query.json")
+    instrumentation_json(instrumentation_collection_query_file)
     for spec in specs:
         meta_data_dir = os.path.join(spec.prefix, spack.store.STORE.layout.metadata_dir, "instrumentation")
         if not os.path.exists(meta_data_dir):
@@ -61,6 +65,8 @@ def instrument_environment(env: environment.Environment):
     # ctest --collect-instrumentation
     instrumentation_build_dir = os.path.join(env.env_subdir_path, "instrument")
     instrumentation_collection_dir = os.path.join(instrumentation_build_dir, "instrumentation", "v1", "data")
+    instrumentation_query_file = os.path.join(instrumentation_build_dir, "v1", "query", "query.json")
+    instrumentation_json(instrumentation_query_file)
     os.makedirs(instrumentation_collection_dir, exist_ok=True)
     for _, spec in specs:
         spec_relative_instrumentation_path = os.path.join(env.views["default"].view().relative_metadata_dir_for_spec(spec), spack.store.STORE.layout.metadata_dir, "instrumentation")
@@ -74,6 +80,16 @@ def instrument_environment(env: environment.Environment):
     env_mods.set("CMAKE_CONFIG_DIR", instrumentation_build_dir)
     ctest = Executable(cmake.prefix.bin.ctest)
     ctest("--collect-instrumentation", instrumentation_build_dir, env=env_mods)
+
+
+def instrumentation_json(path):
+    query_dict = {}
+    query_dict["version"] = 1
+    query_dict["hooks"] = []
+    query_dict["options"] = ["trace"]
+    query_dict["callbacks"] = []
+    with open(path, "w+", encoding="utf-8") as f:
+        json.dump(query_dict, f)
 
 
 def instrument_cmake(args):
